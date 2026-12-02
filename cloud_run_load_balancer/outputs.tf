@@ -9,6 +9,6 @@ output "secondary_ip_address" {
 }
 
 output "domains" {
-  description = "Domains on the managed SSL certificate. The certificate only becomes ACTIVE once each domain resolves to the load balancer."
+  description = "Domains served by the load balancer. With the Google-managed certificate (ssl_certificate_ids empty) these are its domains, and it only becomes ACTIVE once each resolves to the load balancer; with self-managed certificates, those certificates must cover them."
   value       = local.all_domains
 }

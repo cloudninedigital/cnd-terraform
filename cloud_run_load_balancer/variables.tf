@@ -53,6 +53,12 @@ variable "host_mappings" {
   default = {}
 }
 
+variable "ssl_certificate_ids" {
+  description = "Existing (self-managed) SSL certificates to attach to the HTTPS proxy, as ids or self_links (e.g. projects/<project>/global/sslCertificates/<name>). When non-empty, no Google-managed certificate is created and any existing one is removed. They must cover var.domain and every host_mappings domain."
+  type        = list(string)
+  default     = []
+}
+
 variable "use_static_ip" {
   description = "Whether to attach a single static IP to the load balancer"
   type        = bool

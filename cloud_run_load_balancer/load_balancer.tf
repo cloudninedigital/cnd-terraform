@@ -7,6 +7,9 @@ locals {
   create_secondary_static_ip  = var.enable_dual_stack && var.use_static_ip && local.requested_secondary_static_ip == ""
 
   all_domains = concat([var.domain], [for k, v in var.host_mappings : v.domain])
+
+  # A Google-managed certificate is only created when no existing (self-managed) certificates are passed in.
+  use_managed_cert = length(var.ssl_certificate_ids) == 0
 }
 
 
@@ -149,18 +152,25 @@ resource "google_compute_global_forwarding_rule" "http_forwarding_rule" {
   }
 
 resource "google_compute_managed_ssl_certificate" "ssl_cert" {
-  name = "${var.name}lb-ssl-cert"
-  project=var.project
+  count   = local.use_managed_cert ? 1 : 0
+  name    = "${var.name}lb-ssl-cert"
+  project = var.project
   managed {
     domains = local.all_domains
   }
 }
 
+# Keeps existing state (pre-count) for callers that still use the managed certificate, so it is not recreated.
+moved {
+  from = google_compute_managed_ssl_certificate.ssl_cert
+  to   = google_compute_managed_ssl_certificate.ssl_cert[0]
+}
+
 resource "google_compute_target_https_proxy" "https_proxy" {
-  project = var.project
+  project          = var.project
   name             = "${var.name}-https-lb-proxy"
-  url_map         = google_compute_url_map.url_map.id
-  ssl_certificates = [google_compute_managed_ssl_certificate.ssl_cert.id]
+  url_map          = google_compute_url_map.url_map.id
+  ssl_certificates = local.use_managed_cert ? [google_compute_managed_ssl_certificate.ssl_cert[0].id] : var.ssl_certificate_ids
 }
 
 resource "google_compute_global_forwarding_rule" "https_forwarding_rule" {
