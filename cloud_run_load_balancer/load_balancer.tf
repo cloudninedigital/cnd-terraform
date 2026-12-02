@@ -173,11 +173,27 @@ moved {
   to   = google_compute_managed_ssl_certificate.ssl_cert[0]
 }
 
+# Optional SSL policy. Without one, GCP applies its default (COMPATIBLE profile, TLS 1.0 minimum),
+# which SSL Labs caps at grade B.
+resource "google_compute_ssl_policy" "ssl_policy" {
+  count           = var.ssl_policy_profile != "" ? 1 : 0
+  project         = var.project
+  name            = "${var.name}-ssl-policy"
+  profile         = var.ssl_policy_profile
+  min_tls_version = var.ssl_policy_min_tls_version
+
+  # Same as the certificate: GCP refuses to delete a policy the proxy still uses, so detach first.
+  lifecycle {
+    create_before_destroy = true
+  }
+}
+
 resource "google_compute_target_https_proxy" "https_proxy" {
   project          = var.project
   name             = "${var.name}-https-lb-proxy"
   url_map          = google_compute_url_map.url_map.id
   ssl_certificates = local.use_managed_cert ? [google_compute_managed_ssl_certificate.ssl_cert[0].id] : var.ssl_certificate_ids
+  ssl_policy       = var.ssl_policy_profile != "" ? google_compute_ssl_policy.ssl_policy[0].id : null
 }
 
 resource "google_compute_global_forwarding_rule" "https_forwarding_rule" {
