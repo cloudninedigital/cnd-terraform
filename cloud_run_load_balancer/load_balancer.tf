@@ -158,6 +158,13 @@ resource "google_compute_managed_ssl_certificate" "ssl_cert" {
   managed {
     domains = local.all_domains
   }
+
+  # GCP refuses to delete a certificate the HTTPS proxy still uses. Without this, Terraform deletes the
+  # certificate before switching the proxy (e.g. when moving to ssl_certificate_ids) and the apply fails
+  # with resourceInUseByAnotherResource. This makes Terraform update the proxy first, then delete.
+  lifecycle {
+    create_before_destroy = true
+  }
 }
 
 # Keeps existing state (pre-count) for callers that still use the managed certificate, so it is not recreated.
