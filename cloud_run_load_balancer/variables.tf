@@ -59,6 +59,26 @@ variable "ssl_certificate_ids" {
   default     = []
 }
 
+variable "ssl_policy_profile" {
+  description = "SSL policy profile for the HTTPS proxy: COMPATIBLE, MODERN or RESTRICTED. Empty (default) attaches no policy, so GCP's default applies (COMPATIBLE, TLS 1.0 minimum, SSL Labs grade B). MODERN with TLS_1_2 gives an A."
+  type        = string
+  default     = ""
+  validation {
+    condition     = contains(["", "COMPATIBLE", "MODERN", "RESTRICTED"], var.ssl_policy_profile)
+    error_message = "ssl_policy_profile must be \"\", COMPATIBLE, MODERN or RESTRICTED (CUSTOM is not supported by this module)."
+  }
+}
+
+variable "ssl_policy_min_tls_version" {
+  description = "Minimum TLS version when ssl_policy_profile is set: TLS_1_0, TLS_1_1, TLS_1_2 or TLS_1_3."
+  type        = string
+  default     = "TLS_1_2"
+  validation {
+    condition     = contains(["TLS_1_0", "TLS_1_1", "TLS_1_2", "TLS_1_3"], var.ssl_policy_min_tls_version)
+    error_message = "ssl_policy_min_tls_version must be TLS_1_0, TLS_1_1, TLS_1_2 or TLS_1_3."
+  }
+}
+
 variable "use_static_ip" {
   description = "Whether to attach a single static IP to the load balancer"
   type        = bool
