@@ -103,3 +103,13 @@ locals {
     }
   })
 }
+
+# http.post with OIDC auth: the Workflows service agent mints the ID token as the
+# workflow's service account. In a fresh project it lacks that right on a
+# service account created by Terraform ("IAM permission denied for service account").
+resource "google_service_account_iam_member" "workflows_agent_token_creator" {
+  count              = var.workflow_type == "parallel_cf_crj" && length(var.cloudfunctions) > 0 ? 1 : 0
+  service_account_id = google_service_account.workflows_service_account.name
+  role               = "roles/iam.serviceAccountTokenCreator"
+  member             = "serviceAccount:service-${data.google_project.project.number}@gcp-sa-workflows.iam.gserviceaccount.com"
+}
