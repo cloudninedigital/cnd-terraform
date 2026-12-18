@@ -53,14 +53,14 @@ resource "google_project_iam_member" "dataform_executor" {
 }
 
 resource "google_project_iam_member" "cloud_run_jobs_executor_with_overrides" {
-  count = var.workflow_type == "cloud_run_jobs" ? 1 : 0
+  count = local.runs_cloud_run_jobs ? 1 : 0
   project  = var.project
   role     = "roles/run.jobsExecutorWithOverrides"
   member   = "serviceAccount:${google_service_account.workflows_service_account.email}"
 }
 
 resource "google_project_iam_member" "cloud_run_developer" {
-  count = var.workflow_type == "cloud_run_jobs" ? 1 : 0
+  count = local.runs_cloud_run_jobs ? 1 : 0
   project  = var.project
   role     = "roles/run.developer"
   member   = "serviceAccount:${google_service_account.workflows_service_account.email}"
@@ -168,7 +168,7 @@ resource "google_workflows_workflow" "workflows_instance" {
   call_log_level      = var.call_log_level
   deletion_protection = false 
   # Imported main workflow template file
-  source_contents = var.workflow_type == "dataform" ? templatefile("${path.module}/workflow_templates/workflows_dataform_template.tftpl", {
+  source_contents = var.workflow_type == "parallel_cf_crj" ? local.parallel_cf_crj_source : var.workflow_type == "dataform" ? templatefile("${path.module}/workflow_templates/workflows_dataform_template.tftpl", {
     project        = var.dataform_project,
     region         = var.dataform_region,
     stage          = var.stage,
@@ -198,6 +198,14 @@ resource "google_workflows_workflow" "workflows_instance" {
     precondition {
       condition     = length(var.runtime_env_from_args) == 0 || (var.workflow_type == "cloud_run_jobs" && contains(["http", "schedule"], var.trigger_type))
       error_message = "runtime_env_from_args is only supported for cloud_run_jobs workflows with an http or schedule trigger."
+    }
+    precondition {
+      condition     = var.workflow_type != "parallel_cf_crj" || contains(["http", "schedule"], var.trigger_type)
+      error_message = "parallel_cf_crj workflows only support an http or schedule trigger."
+    }
+    precondition {
+      condition     = var.workflow_type != "parallel_cf_crj" || length(var.cloudfunctions) + length(var.cloud_run_jobs) > 0
+      error_message = "parallel_cf_crj workflows need at least one cloud function or cloud run job."
     }
   }
 }

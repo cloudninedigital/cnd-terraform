@@ -93,7 +93,16 @@ variable "create_trigger_bucket" {
 }
 
 variable "workflow_type" {
-  description= "type of workflow to be triggered (determines the template being used). options are 'cf' (for cloud_functions) and 'dataform'"
+  description= <<-EOT
+    Type of workflow (determines the template being used):
+    - 'cf': cloud_functions one after the other;
+    - 'cloud_run_jobs': cloud_run_jobs one after the other;
+    - 'dataform': dataform_pipelines;
+    - 'parallel_cf_crj': all cloud_functions (HTTP, gen2) at the same time, then the
+      cloud_run_jobs one after the other (e.g. a dataform_cloud_run_job). Set
+      cloud_run_jobs = [] or cloudfunctions = [] explicitly when one side is not used,
+      since both variables have example defaults. http and schedule triggers only.
+  EOT
   type = string
   default = "cf"
 }
